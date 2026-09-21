@@ -31,6 +31,115 @@ async function admin(page) {
   await page.getByRole("button", {name:"Open admin",exact:true}).click();
   await page.waitForFunction(() => Boolean(window.__SAMMELTJES_ADMIN_TEST_API__));
 }
+
+async function directionGame(page, context) {
+  const R = require('../game-rules.js');
+  const player = {lat:52.91,lng:4.97};
+  const items = require('../data/sammeltjes.json').map(item => ({...item, active:false}));
+  const target = items.find(item => item.id === 'molenmaatje');
+  Object.assign(target, R.destination(player, 420, 45), {active:true,type:'fixed',speedKmh:0,availabilityMode:'all-day'});
+  await context.route('**/data/sammeltjes.json*', route => route.fulfill({json:items}));
+  await page.setViewportSize({width:390,height:844});
+  await game(page);
+  await page.evaluate(point => {
+    const api = window.__SAMMELTJES_TEST_API__;
+    api.setDemoMode(true); api.setPlayerPosition(point.lat,point.lng); api.setMapCenter(point.lat,point.lng,15);
+  }, player);
+  return {items,target,player};
+}
+
+test('Richtinghint toont een anoniem spoor, blijft inklapbaar en verdwijnt bij een ontmoeting', async({page,context}) => {
+  const errors = errorsFor(page);
+  const {target,player} = await directionGame(page,context);
+  const hint = page.getByTestId('direction-hint');
+  await expect(hint).toBeVisible();
+  await expect(page.locator('#direction-hint-text')).toHaveText('Zoek eens in het noordoosten.');
+  await expect(page.locator('#direction-hint-distance')).toHaveText('binnen 500 meter');
+  await expect(hint).not.toContainText('Molenmaatje');
+  await expect(page.locator('#nearby-message')).toBeHidden();
+  await expect(page.getByTestId('entity-marker-molenmaatje')).toHaveCount(0);
+  const center = await page.evaluate(() => window.__SAMMELTJES_TEST_API__.getMapCenter());
+  await expect(page.getByTestId('toast')).toBeHidden();
+  await page.screenshot({path:'output/direction-hint-mobile.png'});
+  for (const size of [{width:320,height:640},{width:390,height:844},{width:1280,height:800}]) {
+    await page.setViewportSize(size);
+    await expect.poll(() => page.evaluate(() => {
+      const card=document.querySelector('#nearby-panel').getBoundingClientRect();
+      const zoom=document.querySelector('.leaflet-control-zoom').getBoundingClientRect();
+      const nav=document.querySelector('nav').getBoundingClientRect();
+      return zoom.bottom <= card.top && card.bottom <= nav.top && document.documentElement.scrollWidth <= innerWidth;
+    })).toBe(true);
+  }
+  await page.setViewportSize({width:390,height:844});
+  await hint.locator('summary').click();
+  await expect(page.locator('#direction-hint-text')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('sammeltjes-ui-panels-v2')).direction)).toBe(true);
+  await page.reload(); await page.waitForFunction(() => !!window.__SAMMELTJES_TEST_API__);
+  await page.evaluate(point => {const api=window.__SAMMELTJES_TEST_API__;api.setDemoMode(true);api.setPlayerPosition(point.lat,point.lng);},player);
+  await expect(hint).toBeVisible();
+  await expect(page.locator('#direction-hint-text')).toBeHidden();
+  await hint.locator('summary').click();
+  await page.locator('[data-view="book"]').click();
+  await expect(hint).toBeHidden();
+  await page.locator('[data-view="map"]').click();
+  await expect(hint).toBeVisible();
+  await page.evaluate(({target,center}) => {
+    const api=window.__SAMMELTJES_TEST_API__;api.setMapCenter(center.lat,center.lng,center.zoom);api.setPlayerPosition(target.lat,target.lng);
+  },{target,center});
+  await expect(hint).toBeHidden();
+  await expect(page.getByTestId('encounter-btn')).toBeVisible();
+  expect(await page.evaluate(() => window.__SAMMELTJES_TEST_API__.getMapCenter())).toEqual(center);
+  await page.getByTestId('encounter-btn').click();
+  await expect(page.getByTestId('discovery-modal')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Richtinghint volgt gewijzigde locaties, slaaptijden en uitgeschakelde vriendjes', async({page,context}) => {
+  const {target,player} = await directionGame(page,context);
+  const R = require('../game-rules.js');
+  Object.assign(target,R.destination(player,1600,270));
+  await page.evaluate(() => window.__SAMMELTJES_TEST_API__.refreshData());
+  await expect(page.locator('#direction-hint-text')).toHaveText('Zoek eens in het westen.');
+  await expect(page.locator('#direction-hint-distance')).toHaveText('binnen 2 km');
+  Object.assign(target,{availabilityMode:'schedule',activeFrom:'01:00',activeUntil:'02:00'});
+  await page.evaluate(() => window.__SAMMELTJES_TEST_API__.refreshData());
+  await expect(page.getByTestId('direction-hint')).toBeHidden();
+  Object.assign(target,{availabilityMode:'all-day'});
+  await page.evaluate(() => window.__SAMMELTJES_TEST_API__.refreshData());
+  await expect(page.getByTestId('direction-hint')).toBeVisible();
+  target.active = false;
+  await page.evaluate(() => window.__SAMMELTJES_TEST_API__.refreshData());
+  await expect(page.getByTestId('direction-hint')).toBeHidden();
+});
+
+test('Richtinghint vraagt betrouwbare GPS en stuurt niet vanaf buiten Wieringen', async({page,context}) => {
+  const R = require('../game-rules.js');
+  const items = require('../data/sammeltjes.json').map(item => item.id === 'molenmaatje'
+    ? {...item,...R.destination({lat:52.91,lng:4.97},420,45),active:true,type:'fixed',availabilityMode:'all-day'}
+    : {...item,active:false});
+  await context.route('**/data/sammeltjes.json*',route=>route.fulfill({json:items}));
+  await page.addInitScript(() => {
+    // Browser GPS uses wall-clock timestamps; align them with this test's fixed game clock.
+    const watch = navigator.geolocation.watchPosition.bind(navigator.geolocation);
+    navigator.geolocation.watchPosition = (success, failure, options) => watch(position =>
+      success({coords:position.coords,timestamp:Date.now()}), failure, options);
+  });
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({latitude:52.91,longitude:4.97,accuracy:500});
+  await game(page);
+  await expect(page.locator('#gps-status')).toContainText('500');
+  await expect(page.getByTestId('direction-hint')).toBeHidden();
+  await context.setGeolocation({latitude:52.91,longitude:4.97,accuracy:5});
+  await expect(page.getByTestId('direction-hint')).toBeVisible();
+  await page.clock.setFixedTime(new Date('2026-09-15T17:01:01Z'));
+  await expect(page.getByTestId('direction-hint')).toBeHidden();
+  await page.clock.setFixedTime(new Date('2026-09-15T17:00:00Z'));
+  await context.setGeolocation({latitude:52.91,longitude:4.97,accuracy:5});
+  await expect(page.getByTestId('direction-hint')).toBeVisible();
+  await context.setGeolocation({latitude:52.8,longitude:4.9,accuracy:5});
+  await expect(page.getByTestId('direction-hint')).toBeHidden();
+  await expect(page.locator('#nearby-message')).toHaveText('Je vriendjes wonen op Wieringen.');
+});
 async function openDetails(page, title) {
   const summary = page.locator("summary").filter({hasText: new RegExp("^" + title + "$")});
   if (!(await summary.locator("..").getAttribute("open"))) {

@@ -2,6 +2,7 @@ const SHARED_CONFIG = window.SAMMELTJES_SHARED_CONFIG;
 const Rules = window.SammeltjesRules;
 const FriendRequests = window.SammeltjesRequests;
 const Personality = window.SammeltjesPersonality;
+const DirectionHint = window.SammeltjesDirectionHint;
 
 if (!SHARED_CONFIG) {
   throw new Error("shared-config.js ontbreekt of is niet geladen.");
@@ -75,6 +76,7 @@ const state = {
   dataFingerprint: "",
   foundDates: loadFoundDates(),
   nearEntityId: null,
+  directionHint: null,
   gpsAccuracy: Infinity,
   gpsTimestamp: 0,
   collapsedPanels: loadCollapsedPanelState()
@@ -88,6 +90,7 @@ async function init() {
   cacheDom();
   applyCollapsedPanelState();
   requestAnimationFrame(updateOverlayPositions);
+  new ResizeObserver(updateOverlayPositions).observe(document.getElementById("nearby-panel"));
   bindUi();
   initMap();
 
@@ -155,9 +158,17 @@ function cacheDom() {
   ui.encounterButton = document.getElementById("encounter-btn");
   ui.nearbyMessage = document.getElementById("nearby-message");
   ui.nearbyPortrait = document.getElementById("nearby-portrait");
+  ui.directionHint = document.getElementById("direction-hint");
+  ui.directionHintText = document.getElementById("direction-hint-text");
+  ui.directionHintDistance = document.getElementById("direction-hint-distance");
+  ui.directionHint.open = !state.collapsedPanels.direction;
 }
 
 function bindUi() {
+  ui.directionHint.addEventListener("toggle", () => {
+    state.collapsedPanels.direction = !ui.directionHint.open;
+    saveCollapsedPanelState(state.collapsedPanels);
+  });
   const localTools = ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
   document.getElementById("local-test-tools").hidden = !localTools;
   ui.encounterButton.addEventListener("click", () => {
@@ -277,6 +288,10 @@ function updateOverlayPositions() {
   document.documentElement.style.setProperty("--hud-clearance", `${Math.ceil(hudBottom + 10)}px`);
   const controlTop = hudBottom + 10;
   document.documentElement.style.setProperty("--map-control-top", `${Math.ceil(controlTop)}px`);
+  const nearby = document.getElementById("nearby-panel");
+  const mapBottom = document.getElementById("map").getBoundingClientRect().bottom;
+  const clearance = nearby.hidden ? 222 : mapBottom - nearby.getBoundingClientRect().top + 10;
+  document.documentElement.style.setProperty("--nearby-clearance", `${Math.ceil(clearance)}px`);
 }
 
 function initMap() {
@@ -789,6 +804,19 @@ function renderEncounterPrompt() {
     : nearest.radarVisible ? `${nearest.name} ${nearest.status || "is dichtbij"}. ${Math.round(nearest.distance)} m`
     : `Een zacht signaal op ongeveer ${Math.round(nearest.distance)} meter.`;
   ui.nearbyPortrait.hidden = !nearest?.radarVisible;
+  state.directionHint = DirectionHint.next(state.directionHint, {
+    player: state.playerPosition, entities: state.entities, tick: performance.now(), radius: CONFIG.RADAR_RADIUS,
+    usable: hasUsablePosition() && Rules.inside(state.playerPosition, CONFIG.WIERINGEN_POLYGON)
+  });
+  const hint = state.directionHint;
+  ui.directionHint.hidden = !hint;
+  ui.nearbyMessage.hidden = Boolean(hint);
+  document.querySelector(".nearby-eyebrow").hidden = Boolean(hint);
+  if (hint) {
+    const text = `Zoek eens in het ${hint.direction}.`;
+    if (ui.directionHintText.textContent !== text) ui.directionHintText.textContent = text;
+    if (ui.directionHintDistance.textContent !== hint.distance) ui.directionHintDistance.textContent = hint.distance;
+  }
   if (nearest?.radarVisible) {
     const src = nearest.thumbnail || nearest.image;
     if (ui.nearbyPortrait.getAttribute("src") !== src) ui.nearbyPortrait.src = src;

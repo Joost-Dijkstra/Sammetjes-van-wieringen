@@ -123,6 +123,12 @@ Bij fouten zijn screenshots en traces beschikbaar. Video is optioneel via `PLAYW
 
 ## Telefoon En Offline
 
+### Een Klein Spoor
+
+Wanneer geen wakker, ingeschakeld Sammeltje binnen 60 meter staat, toont het bestaande kaartje een inklapbare richtinghint naar een nabij vriendje. De naam en exacte plek blijven geheim. De hint noemt een van acht windrichtingen en een grove hemelsbrede afstand (250 m, 500 m, 1 km, 2 km, 5 km, daarna hele kilometers), geen wandelroute. Blijf op openbare paden.
+
+De hint verschijnt alleen met een bruikbare GPS-positie op Wieringen (of in lokale demomodus). Zowel bekende als onbekende vriendjes tellen mee, ook buiten de simulatieafstand van 1 km. Slaaptijden en adminwijzigingen worden automatisch meegenomen. Kleine verschillen tussen twee kandidaten wisselen het doel niet meteen; richting en afstand verversen normaal elke 15 seconden, eerder na 50 meter verplaatsing. Een vriendje binnen bereik of onbruikbare GPS verbergt de hint direct. De inklapvoorkeur blijft bewaard, zonder verzameling of admininstellingen te wijzigen.
+
 Het app-icoon toont Kwelder Sprietje, met dezelfde prentenboekuitstraling als de game. De bron staat in `assets/icons/sprietje-source.png`. `npm run prepare:icons` maakt de vier kleine PNG-formaten; dit draait ook tijdens de gewone build. Manifest, browsericoon, Apple-touch-icoon en offlinecache gebruiken dezelfde illustratie. De oude iconen blijven als herstelmogelijkheid bewaard. Bestaande beginschermiconen worden door het besturingssysteem beheerd en hoeven niet direct mee te verversen; wis hiervoor geen browsergegevens, want daar staat je verzameling.
 
 Installeer de HTTPS-website via **Zet op beginscherm** (iPhone) of **App installeren** (Android). Na een eerste volledig geladen online bezoek zijn de app en verzameling offline te openen. Alleen eerder bekeken kaarttegels zijn beschikbaar; dit is geen volledige offline eilandkaart.

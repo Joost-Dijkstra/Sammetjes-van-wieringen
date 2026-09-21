@@ -23,7 +23,7 @@
     />
     <link rel="stylesheet" href="tailwind.generated.css?v=20260711" />
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4" />
-    <link rel="stylesheet" href="style.css?v=20260919b" />
+    <link rel="stylesheet" href="style.css?v=20260921" />
   </head>
   <body class="fantasy-ui antialiased">
     <svg class="illustration-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -134,7 +134,18 @@
 
       <section id="nearby-panel" class="nearby-panel" aria-label="Vriendjes in de buurt">
         <img id="nearby-portrait" alt="" hidden />
-        <div class="nearby-copy"><span class="nearby-eyebrow">Onderweg op Wieringen</span><p id="nearby-message" role="status">Je wandeling begint zodra je locatie bekend is.</p></div>
+        <div class="nearby-copy">
+          <span class="nearby-eyebrow">Onderweg op Wieringen</span>
+          <p id="nearby-message" role="status">Je wandeling begint zodra je locatie bekend is.</p>
+          <details id="direction-hint" class="direction-hint" data-testid="direction-hint" hidden>
+            <summary><span>Een klein spoor...</span><span class="direction-hint-toggle" aria-hidden="true"></span></summary>
+            <div class="direction-hint-body">
+              <p id="direction-hint-text" role="status"></p>
+              <p class="direction-hint-range">Een eilandvriendje, <strong id="direction-hint-distance"></strong>.</p>
+              <small>Hemelsbreed, geen wandelroute. Blijf op openbare paden.</small>
+            </div>
+          </details>
+        </div>
         <button id="encounter-btn" type="button" class="soft-button soft-button--primary" data-testid="encounter-btn" hidden>Kennismaken</button>
       </section>
 
@@ -292,7 +303,8 @@
     <script src="request-stories.js?v=20260919"></script>
     <script src="friend-requests.js?v=20260919"></script>
     <script src="companion-personality.js?v=20260919"></script>
-    <script src="app.js?v=20260919b"></script>
+    <script src="direction-hint.js?v=20260921"></script>
+    <script src="app.js?v=20260921"></script>
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {

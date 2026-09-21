@@ -94,7 +94,7 @@ body {
 }
 
 .leaflet-control-zoom {
-  margin-bottom: calc(222px + env(safe-area-inset-bottom)) !important;
+  margin-bottom: var(--nearby-clearance, calc(222px + env(safe-area-inset-bottom))) !important;
 }
 
 .leaflet-control-attribution {
@@ -498,7 +498,7 @@ button:focus-visible, .book-card--interactive:focus-visible { outline: 3px solid
 .toast {
   position: absolute;
   left: 50%;
-  bottom: calc(225px + env(safe-area-inset-bottom));
+  bottom: var(--nearby-clearance, calc(225px + env(safe-area-inset-bottom)));
   z-index: 1050;
   min-width: 220px;
   max-width: min(90vw, 360px);
@@ -626,6 +626,16 @@ button:focus-visible, .book-card--interactive:focus-visible { outline: 3px solid
 .nearby-copy { min-width: 0; flex: 1; }
 .nearby-eyebrow { font-size: .6rem; text-transform: uppercase; letter-spacing: .14em; color: var(--sea); font-weight: 700; }
 .nearby-copy p { margin: 4px 0 0; font-size: .87rem; line-height: 1.4; }
+.direction-hint summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; color: var(--sea); font: bold 1rem Georgia, serif; list-style: none; }
+.direction-hint summary::-webkit-details-marker { display: none; }
+.direction-hint summary:focus-visible { outline: 2px solid var(--sea); outline-offset: 3px; border-radius: 8px; }
+.direction-hint-toggle { font: .7rem "Trebuchet MS", sans-serif; }
+.direction-hint-toggle::after { content: "Openen +"; }
+.direction-hint[open] .direction-hint-toggle::after { content: "Inklappen -"; }
+.direction-hint-body { padding-bottom: 3px; }
+#direction-hint-text { color: var(--sea); font-weight: bold; font-size: 1rem; }
+.direction-hint-range { color: var(--ink-soft); }
+.direction-hint small { display: block; margin-top: 9px; color: var(--ink-soft); font-size: .69rem; line-height: 1.4; }
 .nearby-panel button { padding: 10px 12px; font-size: .65rem; min-height: 44px; }
 .companion-marker { background: none; border: none; transition: transform 200ms linear; }
 .companion-portrait {
