@@ -1,10 +1,13 @@
-const CACHE_VERSION = "v15";
+const CACHE_VERSION = "v16";
 const SHELL_CACHE = `sammeltjes-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `sammeltjes-runtime-${CACHE_VERSION}`;
 const TILE_CACHE = `sammeltjes-tiles-${CACHE_VERSION}`;
 const SHELL_ASSETS = [
   "./",
   "./index.html",
+  "./welkom.html",
+  "./welkom.css",
+  "./welkom.js",
   "./tailwind.generated.css?v=20260711",
   "./vendor/leaflet/leaflet.css?v=1.9.4",
   "./vendor/leaflet/leaflet.js?v=1.9.4",
@@ -21,7 +24,7 @@ const SHELL_ASSETS = [
   "./friend-requests.js?v=20260919",
   "./companion-personality.js?v=20260919",
   "./direction-hint.js?v=20260921",
-  "./app.js?v=20260921",
+  "./app.js?v=20261129",
   "./assets/request-items.svg",
   "./manifest.webmanifest",
   "./assets/icons/sprietje-48.png",
@@ -66,7 +69,8 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.pathname.includes("/api/") || /\/admin\.(html|js|css)$/.test(url.pathname)) return;
   if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request, "./index.html"));
+    const welcome = url.pathname === new URL("./welkom.html", self.registration.scope).pathname;
+    event.respondWith(networkFirst(request, welcome ? "./welkom.html" : "./index.html"));
     return;
   }
   if (url.pathname.endsWith("/data/sammeltjes.json")) {

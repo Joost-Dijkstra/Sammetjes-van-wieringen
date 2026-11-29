@@ -79,6 +79,7 @@ const state = {
   directionHint: null,
   gpsAccuracy: Infinity,
   gpsTimestamp: 0,
+  gpsMessage: "",
   collapsedPanels: loadCollapsedPanelState()
 };
 
@@ -165,6 +166,8 @@ function cacheDom() {
 }
 
 function bindUi() {
+  document.getElementById("install-help").hidden =
+    window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   ui.directionHint.addEventListener("toggle", () => {
     state.collapsedPanels.direction = !ui.directionHint.open;
     saveCollapsedPanelState(state.collapsedPanels);
@@ -324,8 +327,8 @@ function initMap() {
   });
 
   state.playerMarker = L.marker([CONFIG.DEFAULT_CENTER.lat, CONFIG.DEFAULT_CENTER.lng], {
-    icon: playerIcon
-  }).addTo(state.map);
+    icon: playerIcon, interactive: false, keyboard: false
+  });
 
 
   state.map.on("click", (event) => {
@@ -543,13 +546,15 @@ function createEntities(records) {
 
 function startGeolocation() {
   if (!navigator.geolocation) {
-    ui.gpsStatus.textContent = "GPS wordt niet ondersteund. Tik op de kaart voor demo-modus.";
+    state.gpsMessage = "Open het spel op een telefoon met locatietoegang om vriendjes te ontmoeten.";
+    updateLocationStatus();
     return;
   }
 
   navigator.geolocation.watchPosition(
     (position) => {
       state.hasGpsLock = true;
+      state.gpsMessage = "";
       state.gpsAccuracy = position.coords.accuracy;
       state.gpsTimestamp = position.timestamp || Date.now();
       const nextPosition = {
@@ -566,8 +571,11 @@ function startGeolocation() {
 
       updateLocationStatus();
     },
-    () => {
+    (error) => {
       state.hasGpsLock = false;
+      state.gpsMessage = error.code === 1
+        ? "Je locatie is geblokkeerd. Sta locatie toe voor dit spel in de instellingen van je browser of telefoon en open het spel opnieuw."
+        : "Je telefoon zoekt een GPS-signaal. Ga naar buiten en controleer of locatie aanstaat.";
       updateLocationStatus();
     },
     {
@@ -590,7 +598,7 @@ function setPlayerPosition(latlng, options = {}) {
 }
 
 function centerMapOnPlayer() {
-  if (!state.playerPosition) {
+  if (!state.playerPosition || (!state.hasGpsLock && !state.demoMode)) {
     showToast("Je locatie is nog niet beschikbaar.");
     return;
   }
@@ -672,18 +680,20 @@ function handleDemoMovement(event) {
 }
 
 function updateLocationStatus() {
+  if (state.demoMode || state.hasGpsLock) state.playerMarker.addTo(state.map);
+  else state.playerMarker.remove();
   if (state.demoMode) {
     ui.gpsStatus.textContent =
       "Demo-modus actief. Gebruik pijltjestoetsen of tik op de kaart om jezelf te verplaatsen.";
     return;
   }
 
-  if (state.hasGpsLock && state.lastKnownGpsPosition?.accuracy) {
+  if (state.hasGpsLock && state.lastKnownGpsPosition) {
     ui.gpsStatus.textContent = `GPS actief. Nauwkeurigheid ${Math.round(state.lastKnownGpsPosition.accuracy)} meter.`;
     return;
   }
 
-  ui.gpsStatus.textContent = "Wacht op je locatie. Geef de browser toegang tot GPS om vriendjes te ontmoeten.";
+  ui.gpsStatus.textContent = state.gpsMessage || "Wacht op je locatie. Geef de browser toegang tot GPS om vriendjes te ontmoeten.";
 }
 
 function hasUsablePosition() {
@@ -798,7 +808,7 @@ function renderEncounterPrompt() {
   const ready = canMeet(nearest);
   ui.encounterButton.hidden = !ready;
   ui.encounterButton.textContent = nearest?.collected ? "Begroeten" : "Kennismaken";
-  ui.nearbyMessage.textContent = !hasUsablePosition() ? (state.hasGpsLock ? "Je GPS is nog onnauwkeurig. Even geduld." : "Je wandeling begint zodra je locatie bekend is.")
+  ui.nearbyMessage.textContent = !hasUsablePosition() ? (state.hasGpsLock ? "Je GPS is nog onnauwkeurig. Even geduld." : state.gpsMessage || "Je wandeling begint zodra je locatie bekend is.")
     : !Rules.inside(state.playerPosition, CONFIG.WIERINGEN_POLYGON) ? "Je vriendjes wonen op Wieringen."
     : !nearest ? "Een rustig moment. Ontdek het eiland op je eigen tempo."
     : nearest.radarVisible ? `${nearest.name} ${nearest.status || "is dichtbij"}. ${Math.round(nearest.distance)} m`
@@ -1364,6 +1374,7 @@ function updateCounters() {
 const terrainService = window.SammeltjesTerrain.create(CONFIG.WIERINGEN_POLYGON);
 async function maybeRefreshTerrain() {
   if (!state.playerPosition || !hasUsablePosition()) return;
+  if (!Rules.inside(state.playerPosition, CONFIG.WIERINGEN_POLYGON)) return;
   await terrainService.refresh(state.playerPosition);
   setTerrainStatus(terrainService.status);
 }
@@ -1766,7 +1777,8 @@ function escapeHtml(value) {
 }
 
 function isE2eMode() {
-  return new URLSearchParams(window.location.search).get("e2e") === "1";
+  return ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+    new URLSearchParams(window.location.search).get("e2e") === "1";
 }
 
 function installTestApi() {

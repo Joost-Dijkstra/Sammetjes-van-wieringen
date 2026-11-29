@@ -292,7 +292,9 @@ test('Reacties verdwijnen buiten bereik, buiten beeld en bij slapen',async({page
   await expect(page.getByTestId('map-reaction')).toBeVisible();
   await page.evaluate(()=>window.__SAMMELTJES_TEST_API__.setPlayerPosition(52.9,4.94));
   await expect(page.getByTestId('map-reaction')).toBeHidden();
-  items.find(item=>item.id==='kwelder-sprietje').availabilityMode='morning';
+  Object.assign(items.find(item=>item.id==='kwelder-sprietje'), {
+    availabilityMode: 'schedule', activeFrom: '06:00', activeUntil: '14:00'
+  });
   await page.evaluate(()=>window.__SAMMELTJES_TEST_API__.refreshData());
   await page.evaluate(point=>window.__SAMMELTJES_TEST_API__.setPlayerPosition(point.lat,point.lng),home);
   await page.clock.runFor(124000);
@@ -684,13 +686,15 @@ test("Mobiele kaart, ontmoeting en boek zijn goed bedienbaar", async ({page}) =>
     await page.getByRole("button",{name:"Sluit Sammeltje detail",exact:true}).click(); await page.locator('[data-view="book"]').click();
   }
 });
-test("Kaart blijft op Wieringen en centreert uitsluitend op verzoek", async ({page}) => {
+test("Kaart blijft op Wieringen en centreert uitsluitend op verzoek", async ({page,context}) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({latitude:52.916, longitude:5.03, accuracy:5});
   await game(page);
-  const result=await page.evaluate(()=>{
-    const api=window.__SAMMELTJES_TEST_API__; const before=api.setMapCenter(52.9,4.95,14); api.setPlayerPosition(52.916,5.03);
-    return {before,after:api.getMapCenter()};
-  });
-  expect(result.after).toEqual(result.before);
+  await expect(page.locator("#gps-status")).toContainText("GPS actief");
+  const before=await page.evaluate(()=>window.__SAMMELTJES_TEST_API__.setMapCenter(52.9,4.95,14));
+  await context.setGeolocation({latitude:52.915, longitude:5.029, accuracy:7});
+  await expect(page.locator("#gps-status")).toContainText("7 meter");
+  expect(await page.evaluate(()=>window.__SAMMELTJES_TEST_API__.getMapCenter())).toEqual(before);
   await page.getByTestId("recenter-btn").click();
   await expect.poll(()=>page.evaluate(()=>window.__SAMMELTJES_TEST_API__.getMapCenter().zoom)).toBe(16);
   const limits=await page.evaluate(()=> {const api=window.__SAMMELTJES_TEST_API__;api.setMapCenter(0,0,1);return {limits:api.getMapLimits(),current:api.getMapCenter()};});

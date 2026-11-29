@@ -59,6 +59,11 @@ def atomic_save(path, payload, backup_dir):
             Path(temporary).unlink()
 
 
+class SammeltjesDevServer(ThreadingHTTPServer):
+    # A cold browser opens several connections at once for scripts and map tiles.
+    request_queue_size = 64
+
+
 class SammeltjesDevHandler(SimpleHTTPRequestHandler):
     data_path = LIVE_DATA_PATH
     test_mode = False
@@ -186,7 +191,7 @@ def main():
     SammeltjesDevHandler.data_path = data_path
     SammeltjesDevHandler.test_mode = args.test
     SammeltjesDevHandler.publisher = Publisher(ROOT_DIR, data_path, args.publish_remote, args.public_url, args.test)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), SammeltjesDevHandler)
+    server = SammeltjesDevServer(("127.0.0.1", args.port), SammeltjesDevHandler)
     print(f"Sammeltjes: http://127.0.0.1:{args.port}/", flush=True)
     try:
         server.serve_forever()

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#176b68">
+  <meta name="description" content="Zet Sammeltjes van Wieringen op je telefoon en ontdek tijdens je wandeling de vriendjes van het eiland.">
+  <title>Sammeltjes van Wieringen op je telefoon</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icons/sprietje-48.png">
+  <link rel="apple-touch-icon" href="./assets/icons/sprietje-180.png">
+  <meta name="apple-mobile-web-app-title" content="Sammeltjes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="./welkom.css">
+  <script src="./welkom.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="./assets/icons/sprietje-180.png" alt="" width="90" height="90">
+      <h1>Sammeltjes van Wieringen</h1>
+      <p>Tijdens je wandeling over Wieringen kun je kleine eilandbewoners ontmoeten. Zet het spel op je beginscherm en neem je Sammeltjesboek mee naar buiten.</p>
+    </header>
+    <section id="installation" aria-labelledby="install-title">
+      <h2 id="install-title">Zet de app op je telefoon</h2>
+      <button type="button" id="install" hidden>Installeer Sammeltjes</button>
+      <p id="install-status" role="status"></p>
+      <details id="android">
+        <summary>Android met Chrome</summary>
+        <ol>
+          <li>Open deze link in <strong>Chrome</strong>.</li>
+          <li>Tik naast de adresbalk op de drie puntjes. Kies <strong>Installeren en snelkoppeling maken</strong> of <strong>Toevoegen aan startscherm</strong>.</li>
+          <li>Kies <strong>Installeren</strong> en bevestig. Open daarna het Sammeltjes-icoon.</li>
+        </ol>
+      </details>
+      <details id="apple">
+        <summary>iPhone of iPad met Safari</summary>
+        <ol>
+          <li>Open deze link in <strong>Safari</strong>.</li>
+          <li>Tik op <strong>Deel</strong> (het vierkant met de pijl omhoog). Bij sommige indelingen staat dit onder de drie puntjes.</li>
+          <li>Kies <strong>Zet op beginscherm</strong>. Zie je <strong>Open als webapp</strong>? Zet die optie aan en tik op <strong>Voeg toe</strong>.</li>
+        </ol>
+      </details>
+      <p class="tip">Geopend vanuit WhatsApp of e-mail? Als installeren niet lukt, kopieer de link en plak hem in Chrome op Android of Safari op iPhone.</p>
+    </section>
+    <section aria-labelledby="play-title">
+      <h2 id="play-title">Je eerste wandeling</h2>
+      <p>Open het spel buiten op Wieringen en geef toegang tot je precieze locatie tijdens gebruik. Volg het spoor op de kaart. Binnen 20 meter verschijnt <strong>Kennismaken</strong>.</p>
+      <a class="play" href="./index.html">Open het spel</a>
+      <small>Je kunt ook meteen in je browser spelen. Je boek wordt op dit toestel bewaard.</small>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+:root { color-scheme: light; color: #263f35; background: #f5efdf; font: 17px/1.5 "Trebuchet MS", sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top left, #c9e3cd, transparent 58%), radial-gradient(ellipse at bottom right, #f1dab0, transparent 54%); }
+main { width: min(100%, 36rem); margin: auto; padding: 1.4rem 1rem max(2rem, env(safe-area-inset-bottom)); }
+header { padding: .6rem .5rem; }
+header img { float: left; width: 4.2rem; height: 4.2rem; margin-right: 1rem; border-radius: 22%; box-shadow: 0 4px 16px #263f3525; }
+h1, h2 { font-family: Georgia, serif; line-height: 1.12; margin: 0; color: #154e46; }
+h1 { font-size: clamp(1.85rem, 6vw, 2.65rem); }
+h2 { font-size: 1.4rem; }
+header p { clear: both; padding-top: .85rem; margin: 0; }
+section { background: #fffcf3; border: 1px solid #d6cfb8; border-radius: 1rem; padding: 1.15rem; margin-top: 1rem; box-shadow: 0 4px 16px #39573d0a; }
+p { margin: .7rem 0; }
+summary { padding: .75rem 0; min-height: 44px; cursor: pointer; font-weight: bold; }
+details { border-bottom: 1px solid #d8d4c2; }
+ol { margin: 0 0 .8rem; padding-left: 1.45rem; }
+li + li { margin-top: .4rem; }
+button, .play { display: block; width: 100%; text-align: center; padding: .75rem; margin-top: .7rem; border-radius: .65rem; border: none; font: bold 1rem/1.4 "Trebuchet MS", sans-serif; text-decoration: none; color: white; background: #17645a; cursor: pointer; }
+:focus-visible { outline: 3px solid #99571f; outline-offset: 3px; }
+.tip, small, #install-status { font-size: .87rem; }
+small { display: block; margin-top: .55rem; }
+[hidden], #install-status:empty { display: none; }
